@@ -1,39 +1,30 @@
-name: ProjGuard Security & Quality
+steps:
+  - name: Checkout repository
+    uses: actions/checkout@v5
 
-on:
-  push:
-    branches: [ "main", "master" ]
-  pull_request:
-    branches: [ "main", "master" ]
+  - name: Install Rust toolchain
+    uses: dtolnay/rust-toolchain@stable
 
-permissions:
-  contents: read
-  security-events: write
+  - name: Build ProjGuard release binary
+    run: cargo build --release --locked
 
-jobs:
-  projguard:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+  - name: Expose projguard on PATH
+    run: echo "$PWD/target/release" >> "$GITHUB_PATH"
 
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+  - name: Run ProjGuard Doctor
+    id: doctor
+    continue-on-error: true
+    run: projguard doctor --path .
 
-      - name: Build ProjGuard release binary
-        run: cargo build --release --locked
+  - name: Generate SARIF
+    run: projguard scan --path . --format sarif --output projguard.sarif
 
-      - name: Expose projguard on PATH
-        run: echo "$PWD/target/release" >> "$GITHUB_PATH"
+  - name: Upload SARIF to GitHub Code Scanning
+    if: always() && hashFiles('projguard.sarif') != ''
+    uses: github/codeql-action/upload-sarif@v4
+    with:
+      sarif_file: projguard.sarif
 
-      - name: Run ProjGuard Doctor
-        run: projguard doctor --path .
-
-      - name: Generate SARIF
-        run: projguard scan --path . --format sarif --output projguard.sarif
-
-      - name: Upload SARIF to GitHub Code Scanning
-        if: always()
-        uses: github/codeql-action/upload-sarif@v3
-        with:
-          sarif_file: projguard.sarif
+  - name: Fail if Doctor found issues
+    if: steps.doctor.outcome == 'failure'
+    run: exit 1git add .github/workflows/projguard.yml
