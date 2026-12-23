@@ -1,62 +1,156 @@
 use crate::analyzers::Analyzer;
 use crate::config::CustomSecretRule;
-use crate::models::SecretFinding;
-use regex::RegexSet;
+use crate::models::{SecretFinding, Severity};
+use regex::{Regex, RegexSet};
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader};
 use std::path::Path;
 
+struct RuleMeta {
+    name: String,
+    severity: Severity,
+}
+
 pub struct SecretScanner {
-    rule_names: Vec<String>,
+    rules: Vec<RuleMeta>,
     regex_set: RegexSet,
+    token_regex: Regex,
     allowlist: Vec<String>,
+    entropy_threshold: f64,
+}
+
+/// حساب Shannon Entropy لسلسلة نصية
+pub fn shannon_entropy(s: &str) -> f64 {
+    if s.is_empty() {
+        return 0.0;
+    }
+    let mut counts = [0usize; 256];
+    let mut total = 0usize;
+    for b in s.as_bytes() {
+        counts[*b as usize] += 1;
+        total += 1;
+    }
+    let total_f = total as f64;
+    counts
+        .iter()
+        .filter(|&&c| c > 0)
+        .map(|&c| {
+            let p = c as f64 / total_f;
+            -p * p.log2()
+        })
+        .sum()
 }
 
 impl SecretScanner {
     pub fn new(custom_rules: &[CustomSecretRule], allowlist: &[String]) -> Self {
-        let mut entries: Vec<(String, String)> = vec![
-            ("AWS Access Key".into(), r"AKIA[0-9A-Z]{16}".into()),
-            ("GitHub Token".into(), r"gh[pousr]_[A-Za-z0-9_]{36,255}".into()),
-            ("OpenRouter API Key".into(), r"sk-or-v1-[A-Za-z0-9]{20,}".into()),
-            (
-                "Generic API Key".into(),
-                r#"(?i)(api[_-]?key|secret[_-]?key|access[_-]?token)\s*[:=]\s*['"][A-Za-z0-9_\-]{16,}['"]"#.into(),
-            ),
+        let mut entries: Vec<(String, String, Severity)> = vec![
+            ("AWS Access Key".into(), r"AKIA[0-9A-Z]{16}".into(), Severity::Critical),
+            ("GitHub Token".into(), r"gh[pousr]_[A-Za-z0-9_]{36,255}".into(), Severity::Critical),
+            ("OpenRouter API Key".into(), r"sk-or-v1-[A-Za-z0-9]{20,}".into(), Severity::Critical),
             (
                 "Private Key Block".into(),
                 r"-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----".into(),
+                Severity::Critical,
+            ),
+            (
+                "Generic API Key".into(),
+                r#"(?i)(api[_-]?key|secret[_-]?key|access[_-]?token)\s*[:=]\s*['"][A-Za-z0-9_\-]{16,}['"]"#.into(),
+                Severity::High,
             ),
             (
                 "Hardcoded Password".into(),
                 r#"(?i)(password|passwd|pwd)\s*[:=]\s*['"][^'"]{8,}['"]"#.into(),
+                Severity::Medium,
             ),
         ];
 
         for rule in custom_rules {
-            entries.push((rule.name.clone(), rule.pattern.clone()));
+            entries.push((rule.name.clone(), rule.pattern.clone(), Severity::High));
         }
 
-        let mut rule_names = Vec::with_capacity(entries.len());
+        let mut rules = Vec::with_capacity(entries.len());
         let mut patterns = Vec::with_capacity(entries.len());
 
-        for (name, pat) in entries {
+        for (name, pat, severity) in entries {
             if RegexSet::new(std::slice::from_ref(&pat)).is_ok() {
-                rule_names.push(name);
+                rules.push(RuleMeta { name, severity });
                 patterns.push(pat);
             }
         }
 
         let regex_set = RegexSet::new(&patterns).expect("valid compiled RegexSet");
+        let token_regex = Regex::new(r"[A-Za-z0-9_\-+/=]{24,}").expect("valid token regex");
 
         Self {
-            rule_names,
+            rules,
             regex_set,
+            token_regex,
             allowlist: allowlist.to_vec(),
+            entropy_threshold: 4.5,
         }
     }
 
-    pub fn rule_count(&self) -> usize {
-        self.rule_names.len()
+    /// فحص سطر واحد (يُستخدم في الملفات وفي git diff history)
+    pub fn scan_line(
+        &self,
+        file: &Path,
+        line_no: usize,
+        line: &str,
+        deleted: bool,
+        commit: Option<String>,
+    ) -> Vec<SecretFinding> {
+        if self.allowlist.iter().any(|allowed| line.contains(allowed)) {
+            return Vec::new();
+        }
+
+        let mut findings = Vec::new();
+        let snippet: String = line.trim().chars().take(80).collect();
+        let matches = self.regex_set.matches(line);
+
+        let max_token_entropy = self
+            .token_regex
+            .find_iter(line)
+            .map(|m| shannon_entropy(m.as_str()))
+            .fold(0.0_f64, f64::max);
+
+        if matches.matched_any() {
+            for idx in matches.iter() {
+                if let Some(rule) = self.rules.get(idx) {
+                    let mut sev = rule.severity;
+                    if deleted && sev == Severity::Critical {
+                        sev = Severity::High;
+                    }
+                    findings.push(SecretFinding {
+                        file: file.to_path_buf(),
+                        line: line_no,
+                        rule_name: rule.name.clone(),
+                        snippet: snippet.clone(),
+                        severity: sev,
+                        entropy: max_token_entropy,
+                        deleted,
+                        commit: commit.clone(),
+                    });
+                }
+            }
+        } else if max_token_entropy >= self.entropy_threshold {
+            // تقليل الضجيج: تجاهل التعليقات الواضحة أو المسارات الطويلة
+            let lower = line.to_lowercase();
+            let looks_like_url_or_hash = lower.contains("http://") || lower.contains("https://") || lower.contains("sha256");
+            if !looks_like_url_or_hash {
+                findings.push(SecretFinding {
+                    file: file.to_path_buf(),
+                    line: line_no,
+                    rule_name: "High Entropy Token".to_string(),
+                    snippet,
+                    severity: if deleted { Severity::Low } else { Severity::Medium },
+                    entropy: max_token_entropy,
+                    deleted,
+                    commit,
+                });
+            }
+        }
+
+        findings
     }
 }
 
@@ -65,7 +159,6 @@ impl Analyzer for SecretScanner {
 
     fn analyze(&self, path: &Path) -> Option<Self::Output> {
         let meta = fs::metadata(path).ok()?;
-        // قراءة متدفقة حتى 10 MB مع تجنب الملفات الضخمة جداً
         if meta.len() > 10 * 1024 * 1024 {
             return None;
         }
@@ -82,27 +175,7 @@ impl Analyzer for SecretScanner {
                 Ok(0) => break,
                 Ok(_) => {
                     line_no += 1;
-
-                    if self.allowlist.iter().any(|allowed| line.contains(allowed)) {
-                        continue;
-                    }
-
-                    let matches = self.regex_set.matches(&line);
-                    if !matches.matched_any() {
-                        continue;
-                    }
-
-                    let snippet: String = line.trim().chars().take(80).collect();
-                    for idx in matches.iter() {
-                        if let Some(rule_name) = self.rule_names.get(idx) {
-                            findings.push(SecretFinding {
-                                file: path.to_path_buf(),
-                                line: line_no,
-                                rule_name: rule_name.clone(),
-                                snippet: snippet.clone(),
-                            });
-                        }
-                    }
+                    findings.extend(self.scan_line(path, line_no, &line, false, None));
                 }
                 Err(_) => return None,
             }

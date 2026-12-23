@@ -11,9 +11,46 @@ pub struct Cli {
     #[command(subcommand)]
     pub command: Commands,
 }
+#[derive(Subcommand, Debug)]
+pub enum HookAction {
+    /// تثبيت pre-commit hook لفحص الملفات المضافة قبل Commit
+    Install {
+        #[arg(short, long, default_value = ".")]
+        path: PathBuf,
 
+        #[arg(long, default_value_t = false)]
+        force: bool,
+    },
+}
 #[derive(Subcommand, Debug)]
 pub enum Commands {
+
+/// فحص سجل Git التاريخي لكشف الأسرار الحالية والمحذوفة
+    HistoryScan {
+        #[arg(short, long, default_value = ".")]
+        path: PathBuf,
+
+        /// عدد الـ commits الأخيرة (يُستخدم إذا لم يُحدد --range)
+        #[arg(short, long, default_value_t = 50)]
+        commits: usize,
+
+        /// نطاق commits صريح مثل HEAD~10..HEAD
+        #[arg(long)]
+        range: Option<String>,
+
+        #[arg(short, long, value_enum, default_value_t = OutputFormat::Text)]
+        format: OutputFormat,
+
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+    },
+
+
+    /// إدارة Git Hooks (مثل pre-commit)
+    Hook {
+        #[command(subcommand)]
+        action: HookAction,
+    },
     /// فحص شامل للمشروع (إحصائيات، أكبر الملفات، وفحص الأسرار)
     Scan {
 
@@ -21,7 +58,9 @@ pub enum Commands {
 
 
 
-        
+        /// فحص الملفات الجاهزة للرفع فقط (git staged files)
+        #[arg(long, default_value_t = false)]
+        staged: bool,
         /// مسار المجلد المراد فحصه
         #[arg(short, long, default_value = ".")]
         path: PathBuf,
@@ -57,6 +96,9 @@ pub enum Commands {
     Doctor {
         #[arg(short, long, default_value = ".")]
         path: PathBuf,
+        /// فحص الملفات الجاهزة للرفع فقط (git staged files)
+        #[arg(long, default_value_t = false)]
+        staged: bool,
     },
 
     /// مقارنة الفحص الحالي مع لقطة baseline.json سابقة

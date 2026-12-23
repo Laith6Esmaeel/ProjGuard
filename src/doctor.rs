@@ -1,6 +1,8 @@
 use crate::analyzers::{secrets::SecretScanner, Analyzer};
 use crate::config::ProjectConfig;
+use crate::git_tools;
 use crate::scanner;
+use anyhow::Result;
 use colored::Colorize;
 use rayon::prelude::*;
 use std::fs;
@@ -10,25 +12,29 @@ pub struct DoctorReport {
     pub issues: Vec<String>,
 }
 
-pub fn run_doctor(root: &Path, cfg: &ProjectConfig) -> DoctorReport {
+pub fn run_doctor(root: &Path, cfg: &ProjectConfig, staged: bool) -> Result<DoctorReport> {
     let mut issues = Vec::new();
 
-    // 1. التحقق من وجود ملفات .env غير متجاهلة في .gitignore
+    // 1. التحقق من وجود ملف .env غير مدرج في .gitignore
     let gitignore_content = fs::read_to_string(root.join(".gitignore")).unwrap_or_default();
     let env_ignored = gitignore_content
         .lines()
-        .any(|l| l.trim() == ".env" || l.trim() == ".env*" || l.trim() == "*.env");
+        .any(|l| matches!(l.trim(), ".env" | ".env*" | "*.env"));
 
     if root.join(".env").exists() && !env_ignored {
-        issues.push("ملف .env موجود وغير مدرج في .gitignore (خطر تسريب الأسرار عند git push).".into());
+        issues.push(
+            "ملف .env موجود وغير مدرج في .gitignore (خطر تسريب الأسرار عند git push)."
+                .to_string(),
+        );
     }
 
     // 2. التحقق من مجلدات البناء الثقيلة إذا كانت موجودة وغير مستبعدة في .gitignore
     for dir in ["target", "vendor", "node_modules", "build", "dist"] {
         let dir_path = root.join(dir);
-        let ignored = gitignore_content
-            .lines()
-            .any(|l| l.trim() == dir || l.trim() == format!("/{dir}") || l.trim() == format!("{dir}/"));
+        let ignored = gitignore_content.lines().any(|l| {
+            let t = l.trim();
+            t == dir || t == format!("/{dir}") || t == format!("{dir}/")
+        });
 
         if dir_path.is_dir() && !ignored {
             issues.push(format!(
@@ -38,8 +44,14 @@ pub fn run_doctor(root: &Path, cfg: &ProjectConfig) -> DoctorReport {
         }
     }
 
-    // 3. فحص الأسرار داخل الملفات
-    let files = scanner::collect_files(root, &cfg.ignore_paths);
+    // 3. اختيار الملفات (staged فقط أو كامل المشروع)
+    let files = if staged {
+        git_tools::staged_files(root)?
+    } else {
+        scanner::collect_files(root, &cfg.ignore_paths)
+    };
+
+    // 4. فحص الأسرار بالتوازي
     let secret_scanner = SecretScanner::new(&cfg.custom_secret_rules, &cfg.secret_allowlist);
     let secrets: Vec<_> = files
         .par_iter()
@@ -54,10 +66,20 @@ pub fn run_doctor(root: &Path, cfg: &ProjectConfig) -> DoctorReport {
         ));
     }
 
-    // 4. طباعة النتيجة
+    // 5. طباعة التقرير
     println!("\n{}", "=== ProjGuard Doctor Report ===".cyan().bold());
+    if staged {
+        println!(
+            "{}",
+            "Scope: staged files only (git diff --cached)".dimmed()
+        );
+    }
+
     if issues.is_empty() {
-        println!("{}", "ALL CHECKS PASSED: المشروع جاهز للنشر و Git.".green().bold());
+        println!(
+            "{}",
+            "ALL CHECKS PASSED: المشروع جاهز للنشر و Git.".green().bold()
+        );
     } else {
         println!(
             "{} ({}):",
@@ -69,5 +91,5 @@ pub fn run_doctor(root: &Path, cfg: &ProjectConfig) -> DoctorReport {
         }
     }
 
-    DoctorReport { issues }
+    Ok(DoctorReport { issues })
 }

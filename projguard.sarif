@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "runs": [
+    {
+      "results": [
+        {
+          "level": "error",
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "./tests/integration_scan.rs"
+                },
+                "region": {
+                  "startLine": 33
+                }
+              }
+            }
+          ],
+          "message": {
+            "text": "[critical] \"AWS_KEY=AKIA9999999999999999\\n\","
+          },
+          "properties": {
+            "commit": null,
+            "deleted": false,
+            "entropy": 2.2803946541231945
+          },
+          "ruleId": "AWS Access Key"
+        }
+      ],
+      "tool": {
+        "driver": {
+          "informationUri": "https://github.com/Laith6Esmaeel/projguard",
+          "name": "projguard",
+          "version": "0.1.0"
+        }
+      }
+    }
+  ],
+  "version": "2.1.0"
+}

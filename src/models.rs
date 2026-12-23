@@ -2,6 +2,61 @@ use serde::Serialize;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use serde::{Deserialize};
+
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Severity {
+    Critical,
+    High,
+    Medium,
+    Low,
+}
+
+
+impl Severity {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Severity::Critical => "critical",
+            Severity::High => "high",
+            Severity::Medium => "medium",
+            Severity::Low => "low",
+        }
+    }
+
+    pub fn sarif_level(self) -> &'static str {
+        match self {
+            Severity::Critical | Severity::High => "error",
+            Severity::Medium => "warning",
+            Severity::Low => "note",
+        }
+    }
+}
+
+
+
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SecretFinding {
+    pub file: PathBuf,
+    pub line: usize,
+    pub rule_name: String,
+    pub snippet: String,
+    #[serde(default = "default_severity")]
+    pub severity: Severity,
+    #[serde(default)]
+    pub entropy: f64,
+    #[serde(default)]
+    pub deleted: bool,
+    #[serde(default)]
+    pub commit: Option<String>,
+}
+
+fn default_severity() -> Severity {
+    Severity::High
+}
+
+
 #[derive(Debug, Clone, Serialize,Deserialize)]
 pub struct FileInfo {
     pub path: PathBuf,
@@ -10,13 +65,7 @@ pub struct FileInfo {
     pub lines: usize,
 }
 
-#[derive(Debug, Clone, Serialize,Deserialize)]
-pub struct SecretFinding {
-    pub file: PathBuf,
-    pub line: usize,
-    pub rule_name: String,
-    pub snippet: String,
-}
+
 
 #[derive(Debug, Clone, Serialize,Deserialize)]
 pub struct LanguageStat {

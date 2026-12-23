@@ -53,11 +53,21 @@ pub fn to_sarif(report: &ProjectReport) -> Result<String> {
         .iter()
         .map(|s| {
             let uri = s.file.to_string_lossy().replace('\\', "/");
-            json!({
+           json!({
                 "ruleId": s.rule_name,
-                "level": "error",
+                "level": s.severity.sarif_level(),
                 "message": {
-                    "text": format!("Potential secret detected: {}", s.snippet)
+                    "text": format!(
+                        "[{}{}] {}",
+                        s.severity.as_str(),
+                        if s.deleted { ", deleted-in-history" } else { "" },
+                        s.snippet
+                    )
+                },
+                "properties": {
+                    "entropy": s.entropy,
+                    "deleted": s.deleted,
+                    "commit": s.commit
                 },
                 "locations": [
                     {
@@ -68,6 +78,9 @@ pub fn to_sarif(report: &ProjectReport) -> Result<String> {
                     }
                 ]
             })
+    
+    
+    
         })
         .collect();
 
@@ -90,7 +103,6 @@ pub fn to_sarif(report: &ProjectReport) -> Result<String> {
 
     Ok(serde_json::to_string_pretty(&sarif)?)
 }
-
 fn to_terminal_text(report: &ProjectReport) -> String {
     let mut out = String::new();
     out.push_str(&format!(
@@ -106,24 +118,28 @@ fn to_terminal_text(report: &ProjectReport) -> String {
         format_bytes(report.total_bytes).yellow().bold()
     ));
 
-    out.push_str(&format!("{}\n", "Top Extensions by Lines:".blue().bold()));
-    for lang in report.languages.iter().take(8) {
-        out.push_str(&format!(
-            "  .{:<10} {:>5} files | {:>8} lines | {:>10}\n",
-            lang.extension,
-            lang.file_count,
-            lang.total_lines,
-            format_bytes(lang.total_bytes)
-        ));
+    if !report.languages.is_empty() {
+        out.push_str(&format!("{}\n", "Top Extensions by Lines:".blue().bold()));
+        for lang in report.languages.iter().take(8) {
+            out.push_str(&format!(
+                "  .{:<10} {:>5} files | {:>8} lines | {:>10}\n",
+                lang.extension,
+                lang.file_count,
+                lang.total_lines,
+                format_bytes(lang.total_bytes)
+            ));
+        }
     }
 
-    out.push_str(&format!("\n{}\n", "Largest Files:".blue().bold()));
-    for file in &report.top_files {
-        out.push_str(&format!(
-            "  {:>10} | {}\n",
-            format_bytes(file.size_bytes),
-            file.path.display()
-        ));
+    if !report.top_files.is_empty() {
+        out.push_str(&format!("\n{}\n", "Largest Files:".blue().bold()));
+        for file in &report.top_files {
+            out.push_str(&format!(
+                "  {:>10} | {}\n",
+                format_bytes(file.size_bytes),
+                file.path.display()
+            ));
+        }
     }
 
     if !report.large_files.is_empty() {
@@ -142,7 +158,10 @@ fn to_terminal_text(report: &ProjectReport) -> String {
     }
 
     if report.secrets.is_empty() {
-        out.push_str(&format!("\n{}\n", "Secrets Check: Clean (0 findings)".green().bold()));
+        out.push_str(&format!(
+            "\n{}\n",
+            "Secrets Check: Clean (0 findings)".green().bold()
+        ));
     } else {
         out.push_str(&format!(
             "\n{} ({})\n",
@@ -150,11 +169,29 @@ fn to_terminal_text(report: &ProjectReport) -> String {
             report.secrets.len()
         ));
         for s in &report.secrets {
+            let sev_label = match s.severity {
+                crate::models::Severity::Critical => s.severity.as_str().red().bold(),
+                crate::models::Severity::High => s.severity.as_str().red(),
+                crate::models::Severity::Medium => s.severity.as_str().yellow(),
+                crate::models::Severity::Low => s.severity.as_str().cyan(),
+            };
+
+            let status_tag = if s.deleted { " [deleted]" } else { "" };
+            let commit_tag = s
+                .commit
+                .as_deref()
+                .map(|c| format!(" @{c}"))
+                .unwrap_or_default();
+
             out.push_str(&format!(
-                "  [{}] {}:{} -> {}\n",
-                s.rule_name.red(),
+                "  [{}] [{}]{}{} {}:{} (H={:.2}) -> {}\n",
+                sev_label,
+                s.rule_name,
+                status_tag.yellow(),
+                commit_tag.dimmed(),
                 s.file.display(),
                 s.line,
+                s.entropy,
                 s.snippet.dimmed()
             ));
         }
@@ -162,7 +199,6 @@ fn to_terminal_text(report: &ProjectReport) -> String {
 
     out
 }
-
 fn to_markdown(report: &ProjectReport) -> String {
     let mut out = String::new();
     out.push_str(&format!("# ProjGuard Report: `{}`\n\n", report.scanned_path.display()));

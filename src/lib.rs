@@ -4,15 +4,18 @@ pub mod cli;
 pub mod config;
 pub mod diff;
 pub mod doctor;
+pub mod git_tools;
 pub mod models;
 pub mod report;
 pub mod scanner;
 pub mod signals;
+pub mod history;
+
 
 use analyzers::{secrets::SecretScanner, stats::StatsAnalyzer, Analyzer};
 use anyhow::{bail, Result};
 use clap::Parser;
-use cli::{Cli, Commands};
+use cli::{Cli, Commands, HookAction};
 use config::ProjectConfig;
 use indicatif::{ProgressBar, ProgressStyle};
 use models::ProjectReport;
@@ -39,9 +42,15 @@ pub fn build_report(
     top: usize,
     max_size_mb: f64,
     check_secrets: bool,
+    staged: bool,
     cancel_flag: &Arc<AtomicBool>,
-) -> ProjectReport {
-    let files = scanner::collect_files(path, &cfg.ignore_paths);
+) -> Result<ProjectReport> {
+    let files = if staged {
+        git_tools::staged_files(path)?
+    } else {
+        scanner::collect_files(path, &cfg.ignore_paths)
+    };
+
     let stats_analyzer = StatsAnalyzer;
 
     let pb_stats = build_progress_bar(files.len() as u64, "Analyzing files");
@@ -80,7 +89,13 @@ pub fn build_report(
     };
 
     let max_size_bytes = (max_size_mb * 1024.0 * 1024.0) as u64;
-    ProjectReport::from_maps(path.to_path_buf(), analyzed_files, max_size_bytes, top, secrets)
+    Ok(ProjectReport::from_maps(
+        path.to_path_buf(),
+        analyzed_files,
+        max_size_bytes,
+        top,
+        secrets,
+    ))
 }
 
 /// يرمز Exit Code (0 = OK, 1 = مشاكل/أسرار مكتشفة)
@@ -93,6 +108,25 @@ where
     let cli = Cli::parse_from(args);
 
     match cli.command {
+        Commands::HistoryScan {
+            path,
+            commits,
+            range,
+            format,
+            output,
+        } => {
+            if !path.exists() {
+                bail!("المسار غير موجود: {}", path.display());
+            }
+            let cfg = ProjectConfig::load_or_default(&path)?;
+            let scanner_engine =
+                SecretScanner::new(&cfg.custom_secret_rules, &cfg.secret_allowlist);
+            let findings =
+                history::scan_git_history(&path, &scanner_engine, commits, range.as_deref())?;
+            let rep = ProjectReport::from_maps(path, Vec::new(), u64::MAX, 0, findings);
+            report::render_report(&rep, &format, output.as_deref())?;
+            Ok(0)
+        }
         Commands::Init { path } => {
             if !path.exists() {
                 bail!("المسار غير موجود: {}", path.display());
@@ -107,22 +141,31 @@ where
             max_size_mb,
             format,
             check_secrets,
+            staged,
             output,
         } => {
             if !path.exists() {
                 bail!("المسار غير موجود: {}", path.display());
             }
             let cfg = ProjectConfig::load_or_default(&path)?;
-            let rep = build_report(&path, &cfg, top, max_size_mb, check_secrets, &cancel_flag);
+            let rep = build_report(
+                &path,
+                &cfg,
+                top,
+                max_size_mb,
+                check_secrets,
+                staged,
+                &cancel_flag,
+            )?;
             report::render_report(&rep, &format, output.as_deref())?;
             Ok(0)
         }
-        Commands::Doctor { path } => {
+        Commands::Doctor { path, staged } => {
             if !path.exists() {
                 bail!("المسار غير موجود: {}", path.display());
             }
             let cfg = ProjectConfig::load_or_default(&path)?;
-            let res = doctor::run_doctor(&path, &cfg);
+            let res = doctor::run_doctor(&path, &cfg, staged)?;
             Ok(if res.issues.is_empty() { 0 } else { 1 })
         }
         Commands::Diff { path, baseline } => {
@@ -136,8 +179,9 @@ where
                 cfg.top,
                 cfg.max_size_mb,
                 cfg.check_secrets,
+                false,
                 &cancel_flag,
-            );
+            )?;
             let has_new_secrets = diff::compare_with_baseline(&baseline, &current)?;
             Ok(if has_new_secrets { 1 } else { 0 })
         }
@@ -150,5 +194,15 @@ where
             cleaner::run_clean_preview(&files, delete)?;
             Ok(0)
         }
+        Commands::Hook { action } => match action {
+            HookAction::Install { path, force } => {
+                if !path.exists() {
+                    bail!("المسار غير موجود: {}", path.display());
+                }
+                let hook_path = git_tools::install_pre_commit_hook(&path, force)?;
+                println!("تم تثبيت pre-commit hook بنجاح في: {}", hook_path.display());
+                Ok(0)
+            }
+        },
     }
 }
