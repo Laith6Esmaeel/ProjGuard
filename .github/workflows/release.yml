@@ -63,7 +63,7 @@ jobs:
       - name: Generate per-artifact SHA256 checksum
         shell: pwsh
         run: |
-          $files = Get-ChildItem -Filter "*.zip","*.tar.gz" -ErrorAction SilentlyContinue
+          $files = Get-ChildItem -Path . -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.zip', '.gz' }
           foreach ($f in $files) {
             $hash = (Get-FileHash -Algorithm SHA256 $f.FullName).Hash.ToLower()
             "$hash  $($f.Name)" | Out-File -Encoding ascii "SHA256SUMS-$($f.BaseName).txt"
