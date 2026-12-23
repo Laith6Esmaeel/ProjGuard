@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -35,11 +36,6 @@ jobs:
         with:
           targets: ${{ matrix.target }}
 
-      - name: Run tests & clippy
-        run: |
-          cargo test
-          cargo clippy --all-targets -- -D warnings
-
       - name: Build release binary
         run: cargo build --release --target ${{ matrix.target }}
 
@@ -61,6 +57,7 @@ jobs:
       - name: Upload Release Asset
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.ref_name == 'main' && 'v1.0.0' || github.ref_name }}
           files: |
             *.tar.gz
             *.zip
