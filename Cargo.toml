@@ -1,0 +1,29 @@
+[package]
+name = "projguard"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "projguard"
+path = "src/lib.rs"
+
+[[bin]]
+name = "projguard"
+path = "src/main.rs"
+
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+ignore = "0.4"
+rayon = "1.10"
+regex = "1.11"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+anyhow = "1.0"
+colored = "3.1.1"
+toml = "1.2.3"
+globset = "0.4"
+sha2 = "0.11.3"
+hex = "0.4"
+indicatif = "0.18.6"
+ctrlc = "3.4"

@@ -1,0 +1,66 @@
+name: Release ProjGuard
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            artifact_name: projguard-linux-x64
+            bin_name: projguard
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact_name: projguard-windows-x64
+            bin_name: projguard.exe
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            artifact_name: projguard-macos-arm64
+            bin_name: projguard
+
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Run tests & clippy
+        run: |
+          cargo test
+          cargo clippy --all-targets -- -D warnings
+
+      - name: Build release binary
+        run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Package artifact (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          mkdir -p dist
+          cp target/${{ matrix.target }}/release/${{ matrix.bin_name }} dist/
+          tar -czf ${{ matrix.artifact_name }}.tar.gz -C dist ${{ matrix.bin_name }}
+
+      - name: Package artifact (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target\${{ matrix.target }}\release\${{ matrix.bin_name }} dist\
+          Compress-Archive -Path dist\* -DestinationPath ${{ matrix.artifact_name }}.zip -Force
+
+      - name: Upload Release Asset
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            *.tar.gz
+            *.zip
