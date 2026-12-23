@@ -1,30 +1,45 @@
-steps:
-  - name: Checkout repository
-    uses: actions/checkout@v5
+name: ProjGuard Security & Quality
 
-  - name: Install Rust toolchain
-    uses: dtolnay/rust-toolchain@stable
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
 
-  - name: Build ProjGuard release binary
-    run: cargo build --release --locked
+permissions:
+  contents: read
+  security-events: write
 
-  - name: Expose projguard on PATH
-    run: echo "$PWD/target/release" >> "$GITHUB_PATH"
+jobs:
+  projguard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
 
-  - name: Run ProjGuard Doctor
-    id: doctor
-    continue-on-error: true
-    run: projguard doctor --path .
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
 
-  - name: Generate SARIF
-    run: projguard scan --path . --format sarif --output projguard.sarif
+      - name: Build ProjGuard release binary
+        run: cargo build --release --locked
 
-  - name: Upload SARIF to GitHub Code Scanning
-    if: always() && hashFiles('projguard.sarif') != ''
-    uses: github/codeql-action/upload-sarif@v4
-    with:
-      sarif_file: projguard.sarif
+      - name: Expose projguard on PATH
+        run: echo "$PWD/target/release" >> "$GITHUB_PATH"
 
-  - name: Fail if Doctor found issues
-    if: steps.doctor.outcome == 'failure'
-    run: exit 1git add .github/workflows/projguard.yml
+      - name: Run ProjGuard Doctor
+        id: doctor
+        continue-on-error: true
+        run: projguard doctor --path .
+
+      - name: Generate SARIF
+        run: projguard scan --path . --format sarif --output projguard.sarif
+
+      - name: Upload SARIF to GitHub Code Scanning
+        if: always() && hashFiles('projguard.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: projguard.sarif
+
+      - name: Fail if Doctor found issues
+        if: steps.doctor.outcome == 'failure'
+        run: exit 1
