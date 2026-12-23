@@ -1,0 +1,39 @@
+name: ProjGuard Security & Quality
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  projguard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build ProjGuard release binary
+        run: cargo build --release --locked
+
+      - name: Expose projguard on PATH
+        run: echo "$PWD/target/release" >> "$GITHUB_PATH"
+
+      - name: Run ProjGuard Doctor
+        run: projguard doctor --path .
+
+      - name: Generate SARIF
+        run: projguard scan --path . --format sarif --output projguard.sarif
+
+      - name: Upload SARIF to GitHub Code Scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: projguard.sarif
