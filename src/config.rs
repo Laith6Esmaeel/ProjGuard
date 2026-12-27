@@ -9,6 +9,26 @@ pub struct CustomSecretRule {
     pub pattern: String,
 }
 
+
+
+
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct DepsAuditConfig {
+    #[serde(default)]
+    pub require_lockfiles: bool,
+    #[serde(default)]
+    pub denied_licenses: Vec<String>,
+    #[serde(default)]
+    pub allowed_licenses: Vec<String>,
+    #[serde(default)]
+    pub deprecated_packages: Vec<String>,
+}
+
+
+
+
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ProjectConfig {
     #[serde(default = "default_max_size_mb")]
@@ -28,6 +48,8 @@ pub struct ProjectConfig {
 
     #[serde(default)]
     pub custom_secret_rules: Vec<CustomSecretRule>,
+    #[serde(default)]
+    pub deps_audit: DepsAuditConfig,
 }
 
 fn default_max_size_mb() -> f64 {
@@ -55,6 +77,7 @@ impl Default for ProjectConfig {
             ],
             secret_allowlist: vec!["EXAMPLE".into(), "YOUR_API_KEY".into()],
             custom_secret_rules: Vec::new(),
+            deps_audit: DepsAuditConfig::default(),
         }
     }
 }

@@ -25,6 +25,42 @@ pub enum HookAction {
 #[derive(Subcommand, Debug)]
 pub enum Commands {
 
+
+/// فحص أخطاء الإعدادات والجاهزية الإنتاجية (env, Docker, CORS, GitHub Actions)
+    Misconfig {
+        #[arg(short, long, default_value = ".")]
+        path: PathBuf,
+
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+
+        /// إرجاع exit code 1 عند وجود مخالفات (مناسب لـ CI)
+        #[arg(long, default_value_t = true)]
+        strict: bool,
+    },
+
+
+
+
+
+
+/// تدقيق التبعيات وملفات القفل (lockfiles) وسياسة التراخيص
+    DepsAudit {
+        #[arg(short, long, default_value = ".")]
+        path: PathBuf,
+
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+
+        /// إرجاع exit code 1 عند وجود مخالفات (مناسب لـ CI)
+        #[arg(long, default_value_t = true)]
+        strict: bool,
+    },
+
+
+
+
+
 /// فحص سجل Git التاريخي لكشف الأسرار الحالية والمحذوفة
     HistoryScan {
         #[arg(short, long, default_value = ".")]
@@ -54,7 +90,17 @@ pub enum Commands {
     /// فحص شامل للمشروع (إحصائيات، أكبر الملفات، وفحص الأسرار)
     Scan {
 
+/// تعطيل الكاش التدريجي (.projguard/cache.json)
+        #[arg(long, default_value_t = false)]
+        no_cache: bool,
 
+        /// فحص الملفات المتأثرة فقط بالنسبة لمرجع Git (مثلاً main أو origin/main..HEAD)
+        #[arg(long)]
+        changed_since: Option<String>,
+
+        /// طباعة ملخص التقرير مقسماً حسب حزم/خدمات الـ Monorepo
+        #[arg(long, default_value_t = false)]
+        workspace: bool,
 
 
 

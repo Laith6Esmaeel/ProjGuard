@@ -1,0 +1,435 @@
+{
+  "entries": {
+    ".github/workflows/release.yml": {
+      "key": {
+        "size": 2514,
+        "mtime_ns": 1798024821438571600,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\.github\\workflows\\release.yml",
+        "extension": "yml",
+        "size_bytes": 2514,
+        "lines": 79
+      },
+      "secrets": []
+    },
+    "src/analyzers/mod.rs": {
+      "key": {
+        "size": 273,
+        "mtime_ns": 1798009546068763100,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\src\\analyzers\\mod.rs",
+        "extension": "rs",
+        "size_bytes": 273,
+        "lines": 10
+      },
+      "secrets": []
+    },
+    "README.md": {
+      "key": {
+        "size": 1354,
+        "mtime_ns": 1798013181945280700,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\README.md",
+        "extension": "md",
+        "size_bytes": 1354,
+        "lines": 24
+      },
+      "secrets": []
+    },
+    "Cargo.toml": {
+      "key": {
+        "size": 468,
+        "mtime_ns": 1798012225317678000,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\Cargo.toml",
+        "extension": "toml",
+        "size_bytes": 468,
+        "lines": 29
+      },
+      "secrets": []
+    },
+    "src/config.rs": {
+      "key": {
+        "size": 2773,
+        "mtime_ns": 1798356344711155400,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\src\\config.rs",
+        "extension": "rs",
+        "size_bytes": 2773,
+        "lines": 104
+      },
+      "secrets": []
+    },
+    "src/history.rs": {
+      "key": {
+        "size": 2777,
+        "mtime_ns": 1798020422318051200,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\src\\history.rs",
+        "extension": "rs",
+        "size_bytes": 2777,
+        "lines": 85
+      },
+      "secrets": []
+    },
+    "Cargo.lock": {
+      "key": {
+        "size": 22194,
+        "mtime_ns": 1798011584306821000,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\Cargo.lock",
+        "extension": "lock",
+        "size_bytes": 22194,
+        "lines": 849
+      },
+      "secrets": []
+    },
+    "tests/integration_scan.rs": {
+      "key": {
+        "size": 2574,
+        "mtime_ns": 1798012188903983500,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\tests\\integration_scan.rs",
+        "extension": "rs",
+        "size_bytes": 2574,
+        "lines": 71
+      },
+      "secrets": [
+        {
+          "file": ".\\tests\\integration_scan.rs",
+          "line": 33,
+          "rule_name": "AWS Access Key",
+          "snippet": "\"AWS_KEY=AKIA9999999999999999\\n\",",
+          "severity": "critical",
+          "entropy": 2.2803946541231945,
+          "deleted": false,
+          "commit": null
+        }
+      ]
+    },
+    "src/lib.rs": {
+      "key": {
+        "size": 11920,
+        "mtime_ns": 1798358461783043900,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\src\\lib.rs",
+        "extension": "rs",
+        "size_bytes": 11920,
+        "lines": 350
+      },
+      "secrets": []
+    },
+    "src/git_tools.rs": {
+      "key": {
+        "size": 2288,
+        "mtime_ns": 1798018661802280700,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\src\\git_tools.rs",
+        "extension": "rs",
+        "size_bytes": 2288,
+        "lines": 71
+      },
+      "secrets": []
+    },
+    "src/diff.rs": {
+      "key": {
+        "size": 1856,
+        "mtime_ns": 1798010516709098800,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\src\\diff.rs",
+        "extension": "rs",
+        "size_bytes": 1856,
+        "lines": 55
+      },
+      "secrets": []
+    },
+    "src/workspace.rs": {
+      "key": {
+        "size": 4987,
+        "mtime_ns": 1798358639678671200,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\src\\workspace.rs",
+        "extension": "rs",
+        "size_bytes": 4987,
+        "lines": 164
+      },
+      "secrets": []
+    },
+    "src/cleaner.rs": {
+      "key": {
+        "size": 3734,
+        "mtime_ns": 1798010757268512500,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\src\\cleaner.rs",
+        "extension": "rs",
+        "size_bytes": 3734,
+        "lines": 114
+      },
+      "secrets": []
+    },
+    "src/cli.rs": {
+      "key": {
+        "size": 5427,
+        "mtime_ns": 1798357940082245800,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\src\\cli.rs",
+        "extension": "rs",
+        "size_bytes": 5427,
+        "lines": 174
+      },
+      "secrets": []
+    },
+    "src/misconfig.rs": {
+      "key": {
+        "size": 11958,
+        "mtime_ns": 1798357777086330800,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\src\\misconfig.rs",
+        "extension": "rs",
+        "size_bytes": 11958,
+        "lines": 345
+      },
+      "secrets": []
+    },
+    "src/doctor.rs": {
+      "key": {
+        "size": 3206,
+        "mtime_ns": 1798019490533359000,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\src\\doctor.rs",
+        "extension": "rs",
+        "size_bytes": 3206,
+        "lines": 95
+      },
+      "secrets": []
+    },
+    "src/main.rs": {
+      "key": {
+        "size": 185,
+        "mtime_ns": 1798019362237381400,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\src\\main.rs",
+        "extension": "rs",
+        "size_bytes": 185,
+        "lines": 9
+      },
+      "secrets": []
+    },
+    "src/deps_audit.rs": {
+      "key": {
+        "size": 16466,
+        "mtime_ns": 1798357412855510200,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\src\\deps_audit.rs",
+        "extension": "rs",
+        "size_bytes": 16466,
+        "lines": 497
+      },
+      "secrets": []
+    },
+    "src/models.rs": {
+      "key": {
+        "size": 3684,
+        "mtime_ns": 1798020215702419400,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\src\\models.rs",
+        "extension": "rs",
+        "size_bytes": 3684,
+        "lines": 140
+      },
+      "secrets": []
+    },
+    "src/analyzers/stats.rs": {
+      "key": {
+        "size": 1543,
+        "mtime_ns": 1798011998537383500,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\src\\analyzers\\stats.rs",
+        "extension": "rs",
+        "size_bytes": 1543,
+        "lines": 57
+      },
+      "secrets": []
+    },
+    "src/cache.rs": {
+      "key": {
+        "size": 2320,
+        "mtime_ns": 1798357893343412200,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\src\\cache.rs",
+        "extension": "rs",
+        "size_bytes": 2320,
+        "lines": 83
+      },
+      "secrets": []
+    },
+    "report.md": {
+      "key": {
+        "size": 684,
+        "mtime_ns": 1798009708441645300,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\report.md",
+        "extension": "md",
+        "size_bytes": 684,
+        "lines": 30
+      },
+      "secrets": []
+    },
+    ".github/workflows/projguard.yml": {
+      "key": {
+        "size": 1185,
+        "mtime_ns": 1798016681641935700,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\.github\\workflows\\projguard.yml",
+        "extension": "yml",
+        "size_bytes": 1185,
+        "lines": 45
+      },
+      "secrets": []
+    },
+    "src/report.rs": {
+      "key": {
+        "size": 7453,
+        "mtime_ns": 1798020823596426800,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\src\\report.rs",
+        "extension": "rs",
+        "size_bytes": 7453,
+        "lines": 234
+      },
+      "secrets": []
+    },
+    "src/signals.rs": {
+      "key": {
+        "size": 700,
+        "mtime_ns": 1798011733480869100,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\src\\signals.rs",
+        "extension": "rs",
+        "size_bytes": 700,
+        "lines": 21
+      },
+      "secrets": []
+    },
+    "src/scanner.rs": {
+      "key": {
+        "size": 1169,
+        "mtime_ns": 1798010409669345600,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\src\\scanner.rs",
+        "extension": "rs",
+        "size_bytes": 1169,
+        "lines": 38
+      },
+      "secrets": []
+    },
+    "src/analyzers/secrets.rs": {
+      "key": {
+        "size": 6395,
+        "mtime_ns": 1798020257702831100,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\src\\analyzers\\secrets.rs",
+        "extension": "rs",
+        "size_bytes": 6395,
+        "lines": 190
+      },
+      "secrets": []
+    },
+    ".gitignore": {
+      "key": {
+        "size": 8,
+        "mtime_ns": 1798008871767165600,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\.gitignore",
+        "extension": "(no ext)",
+        "size_bytes": 8,
+        "lines": 1
+      },
+      "secrets": []
+    },
+    "deps-report.json": {
+      "key": {
+        "size": 42,
+        "mtime_ns": 1798356892847655300,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\deps-report.json",
+        "extension": "json",
+        "size_bytes": 42,
+        "lines": 4
+      },
+      "secrets": []
+    },
+    "misconfig-report.json": {
+      "key": {
+        "size": 42,
+        "mtime_ns": 1798357829277602400,
+        "config_hash": "9670b108312b8021"
+      },
+      "file_info": {
+        "path": ".\\misconfig-report.json",
+        "extension": "json",
+        "size_bytes": 42,
+        "lines": 4
+      },
+      "secrets": []
+    }
+  }
+}
